@@ -1,0 +1,22 @@
+{
+  "name": "devsecops-demo",
+  "version": "1.0.0",
+  "description": "DevSecOps demo app with intentional vulnerabilities to showcase CI/CD security controls.",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "test": "node ./tests/run-tests.js",
+    "lint": "echo \"No lint configured\"",
+    "build": "echo \"No build step\""
+  },
+  "author": "Ibrahim Faisal",
+  "license": "MIT",
+  "dependencies": {
+    "express": "4.17.1",
+    "lodash": "4.17.15",
+    "mysql": "2.18.1"
+  },
+  "devDependencies": {
+    "jest": "29.7.0"
+  }
+}

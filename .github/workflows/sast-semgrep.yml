@@ -1,0 +1,26 @@
+name: Security - SAST (Semgrep)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: semgrep/semgrep-action@v1
+        with:
+          config: "p/ci"
+          generateSarif: "1"
+      - name: Gate on high findings
+        run: |
+          if [ -f semgrep.sarif ]; then
+            COUNT=$(jq '[.runs[].results[] | select(.level == "error" or .level == "warning")] | length' semgrep.sarif)
+            echo "Findings: $COUNT"
+            if [ "$COUNT" -gt 0 ]; then
+              echo "Policy gate failed."
+              exit 1
+            fi
+          fi

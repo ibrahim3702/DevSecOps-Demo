@@ -1,0 +1,53 @@
+name: Security - Dependency Scan & SBOM
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install
+        run: npm ci
+
+      - name: Audit (npm)
+        run: npm audit --audit-level=moderate || true
+
+      - name: Generate SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: 'spdx-json'
+          output-file: 'sbom.spdx.json'
+
+      - name: Parse audit results and enforce policy
+        run: |
+          npm audit --json > audit.json || true
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync("audit.json","utf-8"));
+            let high = 0, critical = 0;
+            const vulns = data.vulnerabilities || {};
+            for (const k in vulns) {
+              const v = vulns[k];
+              if (v.severity === "high") high += v.via?.length || 1;
+              if (v.severity === "critical") critical += v.via?.length || 1;
+            }
+            console.log({ high, critical });
+            if (critical > 0 || high > 0) {
+              console.error("Policy gate failed: high/critical vulnerabilities present.");
+              process.exit(1);
+            } else {
+              console.log("Policy gate passed.");
+            }
+          '

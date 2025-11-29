@@ -1,0 +1,4 @@
+# Require security review on key paths
+.github/workflows/  @security-team
+Dockerfile          @security-team
+package.json        @security-team

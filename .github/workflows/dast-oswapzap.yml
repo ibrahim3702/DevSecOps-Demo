@@ -1,0 +1,40 @@
+name: Security - DAST (OWASP ZAP Baseline)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Target URL for ZAP baseline scan"
+        required: true
+        default: "http://localhost:3000"
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+jobs:
+  zap-baseline:
+    runs-on: ubuntu-latest
+    services:
+      app:
+        image: node:20
+        ports:
+          - 3000:3000
+        options: >-
+          --health-cmd="curl -f http://localhost:3000/health || exit 1"
+          --health-interval=5s
+          --health-retries=24
+        env:
+          PORT: 3000
+        command: bash -lc "git clone $GITHUB_SERVER_URL/$GITHUB_REPOSITORY repo && cd repo && npm ci && npm run start"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: OWASP ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ github.event.inputs.target || 'http://localhost:3000' }}
+          cmd_options: '-a'
+      - name: Gate on Medium/High Alerts (optional)
+        run: |
+          echo "Review ZAP logs for Medium/High alerts; configure fail conditions as needed."
